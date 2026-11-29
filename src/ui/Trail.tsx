@@ -4,7 +4,7 @@ import { holdMusic, startMusic } from "../music";
 import { buildStage, STAGES, VIEW_H, type StageLayers } from "../render/stage";
 import { play, unlockAudio } from "../sounds";
 import { drawTrail, trailCamera, type TrailView } from "../trail/draw";
-import { botInput, createTrail, makeLevel, seedOf, stepTrail } from "../trail/trail";
+import { botInput, createTrail, makeLevel, reviveTrail, seedOf, stepTrail, type Trail as TrailState } from "../trail/trail";
 import { PauseMenu, type MenuItem } from "./fight/Panels";
 import { endTick, listenKeys, padStartPressed, readInput } from "./input";
 import { keepAwake } from "./screen";
@@ -19,8 +19,8 @@ interface Props {
   /** How far up the ladder this fight is (0 to 4): later trails are longer and busier. */
   rung: number;
   alt?: boolean;
-  /** Reached the opponent, or skipped ahead. `corn` is the share of the trail's corn picked up, 0 to 1. */
-  onDone: (corn: number) => void;
+  /** Reached the opponent, or skipped ahead (`run` is then null). `corn` is the share of the trail's corn picked up, 0 to 1. */
+  onDone: (corn: number, run: { clean: boolean; everyCob: boolean } | null) => void;
   onQuit: () => void;
 }
 
@@ -42,6 +42,9 @@ export function Trail({ p1, p2, stage, rung, alt, onDone, onQuit }: Props) {
   // Out of hearts: the trail waits for a decision, and `attempt` starts it again from the beginning.
   const [lost, setLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // The trail in hand, kept between attempts so that another go can pick up from the half-way post.
+  const trail = useRef<TrailState | null>(null);
+  const [checked, setChecked] = useState(false);
   const [hint, setHint] = useState(true);
   const [touchSeen, setTouchSeen] = useState(() => window.matchMedia?.("(pointer: coarse)").matches ?? false);
   const showTouch = settings.touch === "on" || (settings.touch === "auto" && touchSeen);
@@ -50,7 +53,8 @@ export function Trail({ p1, p2, stage, rung, alt, onDone, onQuit }: Props) {
   useEffect(() => holdMusic(menu || lost), [menu, lost]);
 
   useEffect(() => {
-    const t = createTrail(p1, makeLevel(seedOf(`${p1.id}:${p2.id}:${rung}`), rung));
+    const t = trail.current ?? createTrail(p1, makeLevel(seedOf(`${p1.id}:${p2.id}:${rung}`), rung, stage));
+    trail.current = t;
     const puppets = createMatch(p1, p2, { rules: TRAINING });
     const ctx = canvas.current!.getContext("2d")!;
     const view: TrailView = { w: 640, scale: 1, camX: 0, alt };
@@ -101,7 +105,9 @@ export function Trail({ p1, p2, stage, rung, alt, onDone, onQuit }: Props) {
             else if (e.type === "peck") play("swing");
             else if (e.type === "stomp") play("thump");
             else if (e.type === "corn") play("pick");
-            else if (e.type === "won") play("bell");
+            else if (e.type === "won" || e.type === "checkpoint") play("bell");
+            else if (e.type === "spring") play("jump");
+            else if (e.type === "heal") play("crowd");
             else if (e.type === "lost") play("lose");
             else {
               play(e.type === "fall" ? "down" : "wallop");
@@ -111,10 +117,12 @@ export function Trail({ p1, p2, stage, rung, alt, onDone, onQuit }: Props) {
           if (t.done === "lost") {
             over = true;
             setLost(true);
-          } else if (t.done === "won" && ++linger > 70) {
+          } else if (t.done === "won" && ++linger > 120) {
             over = true;
-            live.current.onDone(t.level.corn.length ? t.corn / t.level.corn.length : 0);
+            const total = t.level.corn.length;
+            live.current.onDone(total ? t.corn / total : 0, { clean: t.knocks === 0, everyCob: t.corn === total });
           }
+          if (t.checked) setChecked(true);
           // The winner's pose is animated by the clock, so it keeps running after the trail stops.
           if (t.done === "won") t.tick++;
         }
@@ -155,9 +163,14 @@ export function Trail({ p1, p2, stage, rung, alt, onDone, onQuit }: Props) {
   }, [attempt]);
 
   // Skipping ahead is always allowed: the trail is there to be enjoyed, not to keep anyone from the story.
-  const skip: MenuItem = { label: "Skip to the fight", onClick: () => onDone(0) };
+  const skip: MenuItem = { label: "Skip to the fight", onClick: () => onDone(0, null) };
   const leave: MenuItem = { label: "Leave story", onClick: onQuit };
-  const again = () => {
+  /** Another go: from the half-way post if it was reached, or (asked for from the pause menu) from the very start. */
+  const again = (fromStart = false) => {
+    if (fromStart || !trail.current?.checked) {
+      trail.current = null;
+      setChecked(false);
+    } else reviveTrail(trail.current);
     setLost(false);
     setMenu(false);
     setAttempt((n) => n + 1);
@@ -169,7 +182,7 @@ export function Trail({ p1, p2, stage, rung, alt, onDone, onQuit }: Props) {
         <div className="notes top">
           {hint && !lost && (
             <p className="note hint" role="status" onClick={() => setHint(false)}>
-              Reach {p2.name}. {showTouch ? "Stick up or Kick jumps" : "Up or Kick jumps"}; Peck sees off beetles and wasps, and so does landing on them. Corn fills your crow meter for the fight.
+              Reach {p2.name}. {showTouch ? "Stick up or Kick jumps" : "Up or Kick jumps"}; Peck sees off anything that moves, and so does landing on it. Corn fills your crow meter for the fight.
             </p>
           )}
         </div>
@@ -179,13 +192,13 @@ export function Trail({ p1, p2, stage, rung, alt, onDone, onQuit }: Props) {
       </button>
       {showTouch && <TouchControls player={0} floating={settings.stick === "floating"} haptic={settings.haptics} dead={settings.stickDead} />}
       {lost ? (
-        <PauseMenu title="Knocked off the trail" note={`Out of hearts. ${p2.name} is still waiting.`} primary={{ label: "Try again", onClick: again }} items={[skip, leave]} onClose={again} />
+        <PauseMenu title="Knocked off the trail" note={`Out of hearts. ${p2.name} is still waiting.`} primary={{ label: checked ? "Try again from half way" : "Try again", onClick: () => again() }} items={[skip, leave]} onClose={() => again()} />
       ) : menu ? (
         <PauseMenu
           title="Paused"
           note="The story is saved: leaving brings you back to this trail."
           primary={{ label: "Resume", onClick: () => setMenu(false) }}
-          items={[{ label: "Start the trail again", onClick: again }, skip, { label: "Sound effects", on: settings.sound, onClick: () => update({ sound: !settings.sound }) }, { label: "Music", on: settings.music, onClick: () => update({ music: !settings.music }) }, leave]}
+          items={[{ label: "Start the trail again", onClick: () => again(true) }, skip, { label: "Sound effects", on: settings.sound, onClick: () => update({ sound: !settings.sound }) }, { label: "Music", on: settings.music, onClick: () => update({ music: !settings.music }) }, leave]}
           onClose={() => setMenu(false)}
         />
       ) : null}

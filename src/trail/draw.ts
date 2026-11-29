@@ -4,7 +4,7 @@ import { altPalette, drawChicken } from "../render/chicken";
 import { poseOf } from "../render/pose";
 import { GROUND_Y, VIEW_H, drawStage, type StageLayers } from "../render/stage";
 import { text } from "../render/text";
-import { CRITTER_SIZE, HEARTS, waspY, type Critter, type Trail } from "./trail";
+import { CRITTER_SIZE, HEARTS, critterY, moleUp, moleWait, moverX, type Critter, type Trail } from "./trail";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -18,9 +18,15 @@ export interface TrailView {
   alt?: boolean;
 }
 
-const EARTH = "#4a2b1b";
 const PIT = "#1d0f08";
 const WOOD = "#8a5a34";
+/** The ground of each arena: what it is made of, and the strip along its top. */
+const GROUNDS: [earth: string, top: string][] = [
+  ["#4a2b1b", "#7fa650"],
+  ["#4d2f1a", STRAW_DEEP],
+  ["#5a3a24", "#b98a52"],
+  ["#3f2a3a", "#8d6c84"],
+];
 
 /**
  * The hero and the opponent are drawn by the fight's own animation, which wants fighters in a match.
@@ -53,9 +59,24 @@ function pose(t: Trail, f: Fighter, m: Match) {
 
 function critter(ctx: Ctx, c: Critter, tick: number) {
   const size = CRITTER_SIZE[c.kind];
-  const y = c.kind === "wasp" ? waspY(c, tick) : c.y;
+  const y = critterY(c, tick);
   ctx.save();
   ctx.translate(c.x, -y);
+  if (c.kind === "mole") {
+    // Its mound is always there, and stirs just before it comes up.
+    const up = c.gone > 0 ? 1 : moleUp(c, tick);
+    const wait = moleWait(c, tick);
+    const stir = c.gone === 0 && up === 0 && wait < 40 ? Math.sin(tick * 0.9) * 1.5 : 0;
+    ctx.fillStyle = "#3a2216";
+    ctx.beginPath();
+    ctx.ellipse(stir, 0, size.half + 5, 6, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    if (up <= 0) {
+      ctx.restore();
+      return;
+    }
+    ctx.translate(0, (1 - up) * size.height);
+  }
   if (c.gone > 0) {
     // Squashed flat, then gone.
     ctx.globalAlpha = Math.max(0, 1 - c.gone / 18);
@@ -114,6 +135,49 @@ function critter(ctx: Ctx, c: Critter, tick: number) {
     ctx.moveTo(-2, -18);
     ctx.lineTo(-2, -3);
     ctx.stroke();
+  } else if (c.kind === "crow") {
+    ctx.scale(c.dir, 1);
+    const flap = Math.sin(tick * 0.35);
+    ctx.fillStyle = "#2c2a33";
+    ctx.beginPath();
+    ctx.ellipse(0, -size.height / 2, size.half, size.height / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Wings up and down, a wedge of tail, and a beak.
+    ctx.beginPath();
+    ctx.moveTo(-6, -size.height / 2);
+    ctx.lineTo(-2, -size.height / 2 - 14 * flap - 3);
+    ctx.lineTo(6, -size.height / 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-size.half + 2, -size.height / 2 - 3);
+    ctx.lineTo(-size.half - 9, -size.height / 2 - 6);
+    ctx.lineTo(-size.half - 8, -size.height / 2 + 3);
+    ctx.fill();
+    ctx.fillStyle = STRAW;
+    ctx.beginPath();
+    ctx.moveTo(size.half - 2, -size.height / 2 - 3);
+    ctx.lineTo(size.half + 8, -size.height / 2);
+    ctx.lineTo(size.half - 2, -size.height / 2 + 2);
+    ctx.fill();
+    ctx.fillStyle = CREAM;
+    ctx.beginPath();
+    ctx.arc(size.half - 6, -size.height / 2 - 2, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (c.kind === "mole") {
+    ctx.fillStyle = "#6b5646";
+    ctx.beginPath();
+    ctx.roundRect(-size.half, -size.height, size.half * 2, size.height + 4, [size.half, size.half, 0, 0]);
+    ctx.fill();
+    ctx.fillStyle = "#e7a3a0";
+    ctx.beginPath();
+    ctx.arc(0, -size.height + 9, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = INK;
+    for (const ex of [-5, 5]) {
+      ctx.beginPath();
+      ctx.arc(ex, -size.height + 5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else {
     // A wasp: striped, with wings that blur.
     const flap = Math.sin(tick * 1.4) * 0.5;
@@ -142,7 +206,11 @@ function critter(ctx: Ctx, c: Critter, tick: number) {
   ctx.restore();
 }
 
-function heart(ctx: Ctx, x: number, y: number, full: boolean) {
+function heart(ctx: Ctx, x: number, y: number, full: boolean, size = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  x = y = 0;
   ctx.fillStyle = full ? BARN : "rgba(43,26,18,0.55)";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
@@ -153,6 +221,7 @@ function heart(ctx: Ctx, x: number, y: number, full: boolean) {
   ctx.closePath();
   ctx.stroke();
   ctx.fill();
+  ctx.restore();
 }
 
 function cob(ctx: Ctx, x: number, y: number, size: number) {
@@ -184,13 +253,14 @@ export function drawTrail(ctx: Ctx, t: Trail, stage: StageLayers, v: TrailView, 
   const left = v.camX - 40;
   const right = v.camX + v.w + 40;
   const deep = VIEW_H - GROUND_Y;
+  const [earth, top] = GROUNDS[level.stage % GROUNDS.length];
   ctx.fillStyle = PIT;
   ctx.fillRect(left, 0, right - left, deep);
   for (const [a, b] of level.ground) {
     if (b < left || a > right) continue;
-    ctx.fillStyle = EARTH;
+    ctx.fillStyle = earth;
     ctx.fillRect(a, 0, b - a, deep);
-    ctx.fillStyle = STRAW_DEEP;
+    ctx.fillStyle = top;
     ctx.fillRect(a, 0, b - a, 6);
     ctx.fillStyle = "rgba(29,15,8,0.35)";
     ctx.fillRect(a, 6, b - a, 3);
@@ -203,6 +273,61 @@ export function drawTrail(ctx: Ctx, t: Trail, stage: StageLayers, v: TrailView, 
     ctx.fillRect(l.x0, -l.y, l.x1 - l.x0, 9);
     ctx.fillStyle = STRAW;
     ctx.fillRect(l.x0, -l.y, l.x1 - l.x0, 3);
+  }
+  // Planks across the wide pits, on a rope.
+  for (const m of level.movers) {
+    const mx = moverX(m, t.tick);
+    if (mx + m.half < left || mx - m.half > right) continue;
+    ctx.strokeStyle = "rgba(255,246,227,0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(m.mid - m.reach - m.half - 8, 5);
+    ctx.lineTo(m.mid + m.reach + m.half + 8, 5);
+    ctx.stroke();
+    ctx.fillStyle = WOOD;
+    ctx.fillRect(mx - m.half, 0, m.half * 2, 10);
+    ctx.fillStyle = STRAW;
+    ctx.fillRect(mx - m.half, 0, m.half * 2, 3);
+  }
+  // Bales: squashed for a moment after going off.
+  for (const b of level.bales) {
+    if (b.x < left || b.x > right) continue;
+    const since = t.tick - b.sprung;
+    const squash = since < 14 ? 1 - Math.sin((since / 14) * Math.PI) * 0.45 : 1;
+    ctx.fillStyle = STRAW_DEEP;
+    ctx.beginPath();
+    ctx.roundRect(b.x - 20, -18 * squash, 40, 18 * squash, 4);
+    ctx.fill();
+    ctx.fillStyle = STRAW;
+    ctx.fillRect(b.x - 20, -18 * squash + 3, 40, 3);
+    ctx.fillStyle = BARN;
+    ctx.fillRect(b.x - 8, -18 * squash, 3, 18 * squash);
+    ctx.fillRect(b.x + 6, -18 * squash, 3, 18 * squash);
+  }
+  // The half-way post: its flag goes up when passed.
+  if (level.checkpoint > left && level.checkpoint < right) {
+    ctx.fillStyle = INK;
+    ctx.fillRect(level.checkpoint - 2, -64, 4, 64);
+    const fy = t.checked ? -62 : -30;
+    ctx.fillStyle = t.checked ? LEAF : "rgba(255,246,227,0.5)";
+    ctx.beginPath();
+    ctx.moveTo(level.checkpoint + 2, fy);
+    ctx.lineTo(level.checkpoint + 26, fy + 8);
+    ctx.lineTo(level.checkpoint + 2, fy + 16);
+    ctx.fill();
+  }
+  for (const w of level.worms) {
+    if (w.got || w.x < left || w.x > right) continue;
+    const wig = Math.sin(t.tick * 0.2 + w.x) * 3;
+    ctx.strokeStyle = "#e58a94";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(w.x - 9, -w.y);
+    ctx.quadraticCurveTo(w.x - 3, -w.y - 8 + wig, w.x + 2, -w.y);
+    ctx.quadraticCurveTo(w.x + 6, -w.y + 6, w.x + 10, -w.y - 2);
+    ctx.stroke();
+    heart(ctx, w.x, -w.y - 20 - Math.abs(wig) * 0.4, true, 0.6);
   }
   for (const c of level.corn) {
     if (c.got || c.x < left || c.x > right) continue;
@@ -250,4 +375,22 @@ export function drawTrail(ctx: Ctx, t: Trail, stage: StageLayers, v: TrailView, 
   ctx.roundRect(bx, 22, Math.max(8, barW * along), 8, 4);
   ctx.fill();
   text(ctx, rival.def.name, v.w - 22, 48, 13, CREAM, "right", 600, 1);
+  // The half-way mark on the bar.
+  if (level.checkpoint > 0) {
+    ctx.fillStyle = t.checked ? LEAF : CREAM;
+    ctx.fillRect(bx + barW * (level.checkpoint / level.goal) - 1, 19, 2, 14);
+  }
+
+  // Where this is, for the first couple of seconds; and at the far end, how the run went.
+  if (t.tick < 150 && !t.done) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t.tick / 10, (150 - t.tick) / 20);
+    text(ctx, stage.name, v.w / 2, 196, 30, STRAW, "center", 700, 3);
+    text(ctx, `On the way to ${rival.def.name}`, v.w / 2, 220, 15, CREAM, "center", 600, 2);
+    ctx.restore();
+  } else if (t.done === "won") {
+    const all = t.corn === level.corn.length;
+    text(ctx, t.knocks === 0 ? "Not a feather out of place" : `Found ${rival.def.name}`, v.w / 2, 140, 28, STRAW, "center", 700, 3);
+    text(ctx, `${all ? "Every cob" : `${t.corn} of ${level.corn.length} cobs`}, ${t.hearts} of ${HEARTS} hearts left`, v.w / 2, 164, 15, CREAM, "center", 600, 2);
+  }
 }

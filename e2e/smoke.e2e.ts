@@ -741,7 +741,7 @@ test("achievements: what was done before counts, the list shows how far along th
   // ?auto (development only) has a CPU play player 1; with two players chosen, nobody plays player 2.
   const errors = await open(page, { rounds: 1 }, "/?auto&speed=10");
   await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("button", { name: "Achievements: 3 of 29 earned" }).click();
+  await page.getByRole("button", { name: "Achievements: 3 of 31 earned" }).click();
   const list = page.getByRole("dialog", { name: "Achievements" });
   await expect(list.locator("li.done")).toHaveCount(3);
   await expect(list.locator("li", { hasText: "First peck" })).toContainText("Earned");
@@ -761,7 +761,7 @@ test("achievements: what was done before counts, the list shows how far along th
   await expect(page.locator(".toast.earned")).toHaveCount(0);
   await page.goto("/");
   await page.getByRole("button", { name: "More" }).click();
-  await expect(page.getByRole("button", { name: "Achievements: 4 of 29 earned" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Achievements: 4 of 31 earned" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
