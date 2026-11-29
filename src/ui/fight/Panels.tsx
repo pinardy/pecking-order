@@ -51,27 +51,30 @@ export function LessonPanel({ steps, at, keys, onFinish }: { steps: LessonStep[]
  */
 export function KeyLegend({ keys, who, space, trail }: { keys: KeyMap; who?: string; space?: boolean; trail?: boolean }) {
   const jump = space && spaceJumps() ? [keys.up, "Space"] : [keys.up];
-  const rows: [string, string[]][] = trail
-    ? [["Move", [keys.left, keys.right]], ["Jump", jump], ["Peck", [keys.light]]]
-    : [["Move", [keys.left, keys.right]], ["Jump", jump], ["Crouch", [keys.down]], ["Peck", [keys.light]], ["Kick", [keys.heavy]], ["Special", [keys.special]], ["Crow", [keys.sup]]];
+  // Three groups, set apart: getting about, attacking, and (for one player) the way out.
+  const groups: [string, string[]][][] = [
+    trail ? [["Move", [keys.left, keys.right]], ["Jump", jump]] : [["Move", [keys.left, keys.right]], ["Jump", jump], ["Crouch", [keys.down]]],
+    trail ? [["Peck", [keys.light]]] : [["Peck", [keys.light]], ["Kick", [keys.heavy]], ["Special", [keys.special]], ["Crow", [keys.sup]]],
+    who ? [] : [["Pause", ["Escape"]]],
+  ];
   return (
-    <ul className="key-legend" aria-label={who ? `${who}’s keys` : "Keys"}>
-      {who && <li className="who">{who}</li>}
-      {rows.map(([what, codes]) => (
-        <li key={what}>
-          {codes.map((code) => (
-            <kbd key={code}>{keyLabel(code)}</kbd>
+    <div className="key-legend" role="group" aria-label={who ? `${who}’s keys` : "Keys"}>
+      {who && <b className="who">{who}</b>}
+      {groups.filter((g) => g.length > 0).map((group, i) => (
+        <ul key={i}>
+          {group.map(([what, codes]) => (
+            <li key={what}>
+              <span className="caps">
+                {codes.map((code) => (
+                  <kbd key={code}>{code === "Escape" ? "Esc" : keyLabel(code)}</kbd>
+                ))}
+              </span>
+              {what}
+            </li>
           ))}
-          {what}
-        </li>
+        </ul>
       ))}
-      {!who && (
-        <li>
-          <kbd>Esc</kbd>
-          Pause
-        </li>
-      )}
-    </ul>
+    </div>
   );
 }
 

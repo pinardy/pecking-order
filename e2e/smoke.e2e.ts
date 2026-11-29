@@ -838,7 +838,7 @@ test("on a keyboard, the keys are shown under the arena, and can be switched off
   };
   // Against the CPU: one strip, with the space bar beside the jump key.
   await training();
-  const keys = page.getByRole("list", { name: "Keys" });
+  const keys = page.getByRole("group", { name: "Keys" });
   await expect(keys).toContainText("WSpaceJump");
   await expect(keys).toContainText("FPeck");
   await expect(keys).toContainText("EscPause");
@@ -849,8 +849,8 @@ test("on a keyboard, the keys are shown under the arena, and can be switched off
   await page.getByRole("button", { name: /^Choose/ }).click();
   await page.getByRole("button", { name: /^Choose/ }).click();
   await page.locator(".versus").click();
-  await expect(page.getByRole("list", { name: "P1’s keys" })).toContainText("GKick");
-  await expect(page.getByRole("list", { name: "P2’s keys" })).toContainText("KKick");
+  await expect(page.getByRole("group", { name: "P1’s keys" })).toContainText("GKick");
+  await expect(page.getByRole("group", { name: "P2’s keys" })).toContainText("KKick");
   // A story trail shows only what it uses.
   await page.goto("/");
   await page.getByRole("button", { name: /^Story/ }).click();
