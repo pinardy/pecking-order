@@ -18,7 +18,7 @@ const key = (keys: KeyMap | null, action: keyof KeyMap) => (keys ? ` (${keyLabel
 
 export const LESSON: LessonStep[] = [
   { id: "walk", title: "Walk up to them", dummy: "stand", how: (k) => (k ? `Hold ${keyLabel(k.right)} or ${keyLabel(k.left)} to walk.` : "Push the stick toward them.") },
-  { id: "jump", title: "Jump", dummy: "stand", how: (k) => (k ? `Press ${keyLabel(k.up)}.` : "Push the stick up.") },
+  { id: "jump", title: "Jump", dummy: "stand", how: (k) => (k ? `Press ${keyLabel(k.up)}, or the space bar.` : "Push the stick up.") },
   { id: "peck", title: "Land a peck", dummy: "stand", how: (k) => `Get close and press Peck${key(k, "light")}. It is quick.` },
   { id: "kick", title: "Land a kick", dummy: "stand", how: (k) => `Press Kick${key(k, "heavy")}. It is slower and hits harder.` },
   { id: "block", title: "Block an attack", dummy: "fight", how: (k) => (k ? "They are coming for you. Hold the direction away from them." : "They are coming for you. Hold the stick away from them.") },

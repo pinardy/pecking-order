@@ -796,3 +796,70 @@ test("story: a trail to cross before each fight, with corn worth a head start on
   await expect(page.locator(".trail")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("the space bar jumps too, in a fight and on a story trail", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("po-story")) localStorage.setItem("po-story", JSON.stringify({ v: 1, p1: "rusty", ladder: ["dot", "pip", "goldie", "ziggy", "oldspur"], rung: 0, level: 1, score: 0, bonus: false }));
+  });
+  const errors = await open(page, { tutorialDone: false });
+  // The tutorial's second step is a jump.
+  await page.getByRole("button", { name: "Learn to fight" }).click();
+  const step = page.locator(".lesson b");
+  await page.waitForTimeout(1800);
+  await page.keyboard.down("KeyD");
+  await expect(step).toHaveText(/^2 of 9/, { timeout: 8000 });
+  await page.keyboard.up("KeyD");
+  // Clicking Pause leaves it focused: Space must still jump, not press it again.
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: "Resume" }).click();
+  await page.keyboard.press("Space");
+  await expect(step).toHaveText(/^3 of 9/, { timeout: 8000 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // On a trail, the hint says so.
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Story/ }).click();
+  await page.getByRole("button", { name: /^Continue story/ }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.locator(".trail .hint")).toContainText("Up, Space or Kick jumps");
+  expect(errors).toEqual([]);
+});
+
+test("on a keyboard, the keys are shown under the arena, and can be switched off", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("po-story")) localStorage.setItem("po-story", JSON.stringify({ v: 1, p1: "rusty", ladder: ["dot", "pip", "goldie", "ziggy", "oldspur"], rung: 0, level: 1, score: 0, bonus: false }));
+  });
+  const errors = await open(page);
+  const training = async () => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Training" }).click();
+    await page.getByRole("button", { name: /^Choose/ }).click();
+    await page.getByRole("button", { name: /^Choose/ }).click();
+    await expect(fight(page)).toBeVisible();
+  };
+  // Against the CPU: one strip, with the space bar beside the jump key.
+  await training();
+  const keys = page.getByRole("group", { name: "Keys" });
+  await expect(keys).toContainText("WSpaceJump");
+  await expect(keys).toContainText("FPeck");
+  await expect(keys).toContainText("EscPause");
+  // Two people at one keyboard: a strip each.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Versus" }).click();
+  await page.getByRole("radio", { name: "2 players" }).click();
+  await page.getByRole("button", { name: /^Choose/ }).click();
+  await page.getByRole("button", { name: /^Choose/ }).click();
+  await page.locator(".versus").click();
+  await expect(page.getByRole("group", { name: "P1’s keys" })).toContainText("GKick");
+  await expect(page.getByRole("group", { name: "P2’s keys" })).toContainText("KKick");
+  // A story trail shows only what it uses.
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Story/ }).click();
+  await page.getByRole("button", { name: /^Continue story/ }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.locator(".trail .key-legend li")).toHaveCount(4);
+  // Switched off in Settings, there is no strip.
+  await page.evaluate(() => localStorage.setItem("po-settings", JSON.stringify({ ...JSON.parse(localStorage.getItem("po-settings")!), keyHints: false })));
+  await training();
+  await expect(page.locator(".key-legend")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

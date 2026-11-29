@@ -7,7 +7,7 @@ import { STAGES } from "../render/stage";
 import { unlockAudio } from "../sounds";
 import { createArena } from "./fight/arena";
 import { inputHistory, lessonTracker, recorder, soundListener, trialTracker, type Listener, hintWatcher } from "./fight/listeners";
-import { LessonPanel, MoveStrip, PauseMenu, TrialPanel, type MenuItem } from "./fight/Panels";
+import { KeyLegend, LessonPanel, MoveStrip, PauseMenu, TrialPanel, type MenuItem } from "./fight/Panels";
 import { runMatch } from "./fight/runner";
 import { localSource, netSource, replaySource, type DummyTape, type Mark, type Replay } from "./fight/sources";
 import { frameInfo, type FrameInfo } from "./fight/frames";
@@ -419,6 +419,19 @@ export function Fight({ p1, p2, cpu, kind = "match", stage, labels, startScore, 
         </div>
       </div>
       {showTouch && !duo && !lesson && <MoveStrip fighter={me} />}
+      {/* On a keyboard: which key does what. Two people at one keyboard get a strip each. */}
+      {!showTouch && !replay && settings.keyHints && (
+        <div className="key-legends">
+          {cpu === null && !net && kind === "match" ? (
+            <>
+              <KeyLegend keys={settings.keys[0]} who={labels[0]} space />
+              <KeyLegend keys={settings.keys[1]} who={labels[1]} />
+            </>
+          ) : (
+            <KeyLegend keys={settings.keys[0]} space />
+          )}
+        </div>
+      )}
       <button type="button" className="pause-button" aria-label={net ? "Menu" : "Pause"} onClick={() => setMenu("main")}>
         <span aria-hidden="true">II</span>
       </button>

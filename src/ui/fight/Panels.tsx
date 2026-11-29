@@ -1,6 +1,6 @@
 import { Toggle } from "../Toggle";
 import { inputFor, type FighterDef, type Trial } from "../../game";
-import type { KeyMap } from "../input";
+import { keyLabel, spaceJumps, type KeyMap } from "../input";
 import type { LessonStep } from "../lesson";
 
 /** The current combo trial, with the steps landed so far struck through. */
@@ -40,6 +40,40 @@ export function LessonPanel({ steps, at, keys, onFinish }: { steps: LessonStep[]
           <button type="button" onClick={onFinish}>Finish</button>
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * Which key does what, as a strip of keycaps under the arena, for anyone playing on a keyboard.
+ * `who` labels the strip when two people share the keyboard; `space` adds the space bar to Jump;
+ * `trail` keeps to what a story trail uses.
+ */
+export function KeyLegend({ keys, who, space, trail }: { keys: KeyMap; who?: string; space?: boolean; trail?: boolean }) {
+  const jump = space && spaceJumps() ? [keys.up, "Space"] : [keys.up];
+  // Three groups, set apart: getting about, attacking, and (for one player) the way out.
+  const groups: [string, string[]][][] = [
+    trail ? [["Move", [keys.left, keys.right]], ["Jump", jump]] : [["Move", [keys.left, keys.right]], ["Jump", jump], ["Crouch", [keys.down]]],
+    trail ? [["Peck", [keys.light]]] : [["Peck", [keys.light]], ["Kick", [keys.heavy]], ["Special", [keys.special]], ["Crow", [keys.sup]]],
+    who ? [] : [["Pause", ["Escape"]]],
+  ];
+  return (
+    <div className="key-legend" role="group" aria-label={who ? `${who}’s keys` : "Keys"}>
+      {who && <b className="who">{who}</b>}
+      {groups.filter((g) => g.length > 0).map((group, i) => (
+        <ul key={i}>
+          {group.map(([what, codes]) => (
+            <li key={what}>
+              <span className="caps">
+                {codes.map((code) => (
+                  <kbd key={code}>{code === "Escape" ? "Esc" : keyLabel(code)}</kbd>
+                ))}
+              </span>
+              {what}
+            </li>
+          ))}
+        </ul>
+      ))}
     </div>
   );
 }

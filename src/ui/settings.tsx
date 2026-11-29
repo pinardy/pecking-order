@@ -53,6 +53,8 @@ export interface Settings {
   /** Canvas sharpness: auto lowers it if frames run long. */
   resolution: "auto" | "high" | "low";
   showPerf: boolean;
+  /** On a keyboard: a strip under the arena saying which key does what. */
+  keyHints: boolean;
   lockLandscape: boolean;
   tutorialDone: boolean;
 }
@@ -60,7 +62,7 @@ export interface Settings {
 const DEFAULTS: Settings = {
   sound: true, sfxVolume: 1, music: true, musicVolume: 1, announcer: true, haptics: true, reducedMotion: false, calm: false, hudSize: "auto", level: 1, rounds: 2, arenaEffects: true, assistBlock: false, assistCombo: false,
   touch: "auto", leftHanded: false, padScale: 1, padAlpha: 0.84, stick: "fixed", stickDead: 0.22, blockButton: false, layout: { portrait: {}, landscape: {} },
-  keys: DEFAULT_KEYS, resolution: "auto", showPerf: false, lockLandscape: false, tutorialDone: false,
+  keys: DEFAULT_KEYS, resolution: "auto", showPerf: false, keyHints: true, lockLandscape: false, tutorialDone: false,
 };
 const VERSION = 2;
 

@@ -16,6 +16,9 @@ export const DEFAULT_KEYS: [KeyMap, KeyMap] = [
   { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", light: "KeyJ", heavy: "KeyK", special: "KeyL", sup: "KeyI" },
 ];
 
+/** The space bar also jumps for player 1, whatever the layout, unless it has been given another job in Settings. */
+const SPARE_JUMP = "Space";
+
 let keys: [KeyMap, KeyMap] = DEFAULT_KEYS;
 let gameKeys = new Set<string>();
 
@@ -30,6 +33,9 @@ const ARROWS: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", Ar
 export function keyLabel(code: string): string {
   return ARROWS[code] ?? code.replace(/^Key|^Digit/, "").replace(/^Numpad/, "Num ").replace(/(Left|Right)$/, " $1");
 }
+
+/** Whether the space bar is free to be player 1's second jump key. */
+export const spaceJumps = () => !gameKeys.has(SPARE_JUMP);
 
 /** The current keys, laid out for the help table. */
 export function keyHelp() {
@@ -67,7 +73,11 @@ export function listenKeys(onPause: () => void): () => void {
       if (!e.repeat) onPause();
       return;
     }
-    if (gameKeys.has(e.code) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    // With a sheet up, the space bar is for its buttons, not for jumping.
+    const spare = e.code === SPARE_JUMP && !gameKeys.has(SPARE_JUMP) && !document.querySelector(".backdrop");
+    if ((gameKeys.has(e.code) || spare) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      // Space would otherwise press whichever button was last clicked (Pause, say).
+      if (spare) (document.activeElement as HTMLElement | null)?.blur?.();
       held.add(e.code);
       tappedKeys.add(e.code);
       // Keep the arrow keys from scrolling the page.
@@ -92,7 +102,8 @@ const keyDown = (layout: number, a: Action) => held.has(keys[layout][a]) || tapp
 
 function fromKeys(layout: number): Input {
   const x = (keyDown(layout, "right") ? 1 : 0) - (keyDown(layout, "left") ? 1 : 0);
-  const y = (keyDown(layout, "up") ? 1 : 0) - (keyDown(layout, "down") ? 1 : 0);
+  const spare = layout === 0 && !gameKeys.has(SPARE_JUMP) && (held.has(SPARE_JUMP) || tappedKeys.has(SPARE_JUMP));
+  const y = (keyDown(layout, "up") || spare ? 1 : 0) - (keyDown(layout, "down") ? 1 : 0);
   return {
     x: x as -1 | 0 | 1, y: y as -1 | 0 | 1,
     light: keyDown(layout, "light"), heavy: keyDown(layout, "heavy"), special: keyDown(layout, "special"), sup: keyDown(layout, "sup"),
