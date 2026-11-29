@@ -34,6 +34,9 @@ export function keyLabel(code: string): string {
   return ARROWS[code] ?? code.replace(/^Key|^Digit/, "").replace(/^Numpad/, "Num ").replace(/(Left|Right)$/, " $1");
 }
 
+/** Whether the space bar is free to be player 1's second jump key. */
+export const spaceJumps = () => !gameKeys.has(SPARE_JUMP);
+
 /** The current keys, laid out for the help table. */
 export function keyHelp() {
   return keys.map((k) => ({

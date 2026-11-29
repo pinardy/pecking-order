@@ -5,7 +5,7 @@ import { buildStage, STAGES, VIEW_H, type StageLayers } from "../render/stage";
 import { play, unlockAudio } from "../sounds";
 import { drawTrail, trailCamera, type TrailView } from "../trail/draw";
 import { botInput, createTrail, makeLevel, reviveTrail, seedOf, stepTrail, type Trail as TrailState } from "../trail/trail";
-import { PauseMenu, type MenuItem } from "./fight/Panels";
+import { KeyLegend, PauseMenu, type MenuItem } from "./fight/Panels";
 import { endTick, listenKeys, padStartPressed, readInput } from "./input";
 import { keepAwake } from "./screen";
 import { useSettings, vibrate } from "./settings";
@@ -187,6 +187,11 @@ export function Trail({ p1, p2, stage, rung, alt, onDone, onQuit }: Props) {
           )}
         </div>
       </div>
+      {!showTouch && settings.keyHints && (
+        <div className="key-legends">
+          <KeyLegend keys={settings.keys[0]} space trail />
+        </div>
+      )}
       <button type="button" className="pause-button" aria-label="Pause" onClick={() => setMenu(true)}>
         <span aria-hidden="true">II</span>
       </button>

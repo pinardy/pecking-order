@@ -1,6 +1,6 @@
 import { Toggle } from "../Toggle";
 import { inputFor, type FighterDef, type Trial } from "../../game";
-import type { KeyMap } from "../input";
+import { keyLabel, spaceJumps, type KeyMap } from "../input";
 import type { LessonStep } from "../lesson";
 
 /** The current combo trial, with the steps landed so far struck through. */
@@ -41,6 +41,37 @@ export function LessonPanel({ steps, at, keys, onFinish }: { steps: LessonStep[]
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Which key does what, as a strip of keycaps under the arena, for anyone playing on a keyboard.
+ * `who` labels the strip when two people share the keyboard; `space` adds the space bar to Jump;
+ * `trail` keeps to what a story trail uses.
+ */
+export function KeyLegend({ keys, who, space, trail }: { keys: KeyMap; who?: string; space?: boolean; trail?: boolean }) {
+  const jump = space && spaceJumps() ? [keys.up, "Space"] : [keys.up];
+  const rows: [string, string[]][] = trail
+    ? [["Move", [keys.left, keys.right]], ["Jump", jump], ["Peck", [keys.light]]]
+    : [["Move", [keys.left, keys.right]], ["Jump", jump], ["Crouch", [keys.down]], ["Peck", [keys.light]], ["Kick", [keys.heavy]], ["Special", [keys.special]], ["Crow", [keys.sup]]];
+  return (
+    <ul className="key-legend" aria-label={who ? `${who}’s keys` : "Keys"}>
+      {who && <li className="who">{who}</li>}
+      {rows.map(([what, codes]) => (
+        <li key={what}>
+          {codes.map((code) => (
+            <kbd key={code}>{keyLabel(code)}</kbd>
+          ))}
+          {what}
+        </li>
+      ))}
+      {!who && (
+        <li>
+          <kbd>Esc</kbd>
+          Pause
+        </li>
+      )}
+    </ul>
   );
 }
 

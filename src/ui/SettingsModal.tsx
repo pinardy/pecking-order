@@ -173,6 +173,7 @@ export function SettingsModal({ onClose, onArrange, onInstall, iosHint }: Props)
         <Toggle label="Show frame time" hint="Frames per second and work per frame, in a corner of the fight" checked={s.showPerf} onChange={(showPerf) => update({ showPerf })} />
         <Toggle label="Hold landscape during fights" hint="Works in fullscreen or in the installed app" checked={s.lockLandscape} onChange={(lockLandscape) => update({ lockLandscape })} />
         <h3>Keyboard</h3>
+        <Toggle label="Show the keys during play" hint="A strip under the arena saying which key does what" checked={s.keyHints} onChange={(keyHints) => update({ keyHints })} />
         <KeyEditor keys={s.keys} onChange={(keys) => update({ keys })} />
         <h3>Saved data</h3>
         <div className="row">
