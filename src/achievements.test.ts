@@ -61,5 +61,8 @@ describe("achievements", () => {
     expect(ids(stats(), feat({ mode: "bonus", cpu: null, won: true }))).toEqual([]);
     expect(ids(stats(), feat({ mode: "versus", cpu: null }))).toEqual(["versus"]);
     expect(ids(stats(), feat({ mode: "online", cpu: null, online: true }))).toEqual(["online"]);
+    // A story trail is not a match, and earns only its own.
+    expect(ids(stats(), feat({ mode: "trail", cpu: null, won: true, trail: { clean: true, everyCob: false } }))).toEqual(["trail-clean"]);
+    expect(ids(stats(), feat({ mode: "trail", cpu: null, won: true, trail: { clean: false, everyCob: true } }))).toEqual(["trail-corn"]);
   });
 });

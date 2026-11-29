@@ -23,6 +23,8 @@ export interface Feat {
   bestCombo: number;
   throws: number;
   counters: number;
+  /** Not a match at all, but a story trail run to its end: without losing a heart, and with every cob picked up. */
+  trail?: { clean: boolean; everyCob: boolean };
 }
 
 /** A match with nothing remarkable in it beyond what is given. */
@@ -65,6 +67,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   count("arcade-all", "Every bird has its day", "Clear arcade with every fighter.", EVERYONE.length, (s) => all((id) => s.cleared.includes(id))),
   count("story", "Tall tale", "Finish a story.", 1, (s) => s.stories.length),
   count("story-all", "The whole yard", "Finish every fighter’s story.", EVERYONE.length, (s) => all((id) => s.stories.includes(id))),
+  { id: "trail-clean", name: "Sure-footed", how: "Finish a story trail without losing a heart.", earned: (_, f) => !!f?.trail?.clean },
+  { id: "trail-corn", name: "Every last kernel", how: "Pick up every cob of corn on a story trail.", earned: (_, f) => !!f?.trail?.everyCob },
   { id: "boss-rush", name: "Ruffled every feather", how: "Clear the boss rush.", earned: (s) => s.bossRush.cleared },
 
   count("survival-5", "Tough old bird", "Win five fights in one survival run.", 5, (s) => s.survival),

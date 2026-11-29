@@ -409,7 +409,10 @@ function Game() {
     }
     case "trail": {
       const b = screen.next.bout;
-      view = <Trail key={screen.n} p1={b.p1} p2={b.p2} stage={b.stage} rung={b.run?.rung ?? 0} alt={b.alts?.[0]} onDone={(corn) => setScreen(fed(screen.next, corn))} onQuit={toTitle} />;
+      view = <Trail key={screen.n} p1={b.p1} p2={b.p2} stage={b.stage} rung={b.run?.rung ?? 0} alt={b.alts?.[0]} onQuit={toTitle} onDone={(corn, run) => {
+        setScreen(fed(screen.next, corn));
+        if (run) celebrate(plainFeat({ mode: "trail", won: true, fighter: b.p1.id, opponent: b.p2.id, cpu: null, trail: run }));
+      }} />;
       break;
     }
     case "storyhub":

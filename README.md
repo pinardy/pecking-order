@@ -8,10 +8,10 @@ A barnyard fighting game. Peck, kick and crow your way to the top.
 
 - **Nine fighters and a boss**, each with three specials, a super and a breed trait (hens flutter, roosters hop further, chicks scurry).
 - **Modes:** Story, Arcade, Survival, Time attack, Boss rush, Tournament, Tag team, Versus, a Daily challenge, and Training with combo trials.
-- **Story trails:** each story fight is reached by a short run-and-jump stage across the yard, over pits and thistles and past beetles and wasps. Corn picked up on the way is a head start on the crow meter.
+- **Story trails:** each story fight is reached by a run-and-jump stage across the yard: pits, sliding planks, springy hay bales and thistles, with beetles, wasps, crows and moles in the way. Each arena has its own mix, there is a half-way post, and corn picked up is a head start on the crow meter.
 - **Online play** with a friend by invite code: peer to peer over WebRTC with rollback netcode, no server needed.
 - **Replays** you can share as a code, or take over and play out yourself.
-- **Achievements**, 29 of them, kept on the device and listed under More.
+- **Achievements**, 31 of them, kept on the device and listed under More.
 - **Made for phones:** touch controls you can move and resize, portrait and landscape, installable and works offline. Keyboards and gamepads work too.
 - **No assets:** the chickens and arenas are drawn with canvas paths, and all music and sound is synthesized live.
 
