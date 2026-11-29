@@ -140,7 +140,7 @@ const INVITE = (() => {
   return code;
 })();
 
-const KEY_HINT_SOLO = "Keys: W A S D to move, F to peck, G to kick, H for specials, T to crow. Esc pauses.";
+const KEY_HINT_SOLO = "Keys: W A S D to move (Space also jumps), F to peck, G to kick, H for specials, T to crow. Esc pauses.";
 const KEY_HINT_DUO = "Player 1: W A S D and F G H T. Player 2: arrow keys and J K L I.";
 
 const labelsFor = (b: Bout): [string, string] =>

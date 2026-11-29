@@ -182,7 +182,7 @@ export function Trail({ p1, p2, stage, rung, alt, onDone, onQuit }: Props) {
         <div className="notes top">
           {hint && !lost && (
             <p className="note hint" role="status" onClick={() => setHint(false)}>
-              Reach {p2.name}. {showTouch ? "Stick up or Kick jumps" : "Up or Kick jumps"}; Peck sees off anything that moves, and so does landing on it. Corn fills your crow meter for the fight.
+              Reach {p2.name}. {showTouch ? "Stick up or Kick jumps" : "Up, Space or Kick jumps"}; Peck sees off anything that moves, and so does landing on it. Corn fills your crow meter for the fight.
             </p>
           )}
         </div>

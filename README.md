@@ -23,7 +23,7 @@ A barnyard fighting game. Peck, kick and crow your way to the top.
 | Player 2 | Arrows | J | K | L | I |
 | Gamepad | Stick or D-pad | X / □ | A / ✕ | Y / △ | B / ○ |
 
-Hold away from your opponent to block (crouch for low hits). Esc pauses. Keys can be changed in Settings, and the in-game tutorials cover the rest.
+The space bar also jumps for player 1. Hold away from your opponent to block (crouch for low hits). Esc pauses. Keys can be changed in Settings, and the in-game tutorials cover the rest.
 
 ## Development
 
